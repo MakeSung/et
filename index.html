@@ -1,0 +1,1427 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>Workout Rep & Set Timer</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
+    <link rel="icon" type="image/x-icon" href="favicon.ico">
+    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+    <style>
+      :root {
+        --primary: #2b5b6c;
+        --primary-hover: #214856;
+        --bg: #1e293b;
+        --card-bg: #ffffff;
+        --surface: #f1f5f9;
+        --text: #1e293b;
+        --text-light: #64748b;
+        --border: #dce3ea;
+        --prep-bg: #eef4f8;
+        --prep-border: #c5d6e6;
+        --prep-accent: #2c5282;
+        --work-bg: #eef6f3;
+        --work-border: #bfd9cf;
+        --work-accent: #1f6f5b;
+        --rest-bg: #faf5eb;
+        --rest-border: #e5d4b3;
+        --rest-accent: #9a6b25;
+        --complete-bg: #eef7f3;
+        --complete-border: #b8dccb;
+        --complete-accent: #226b51;
+        --danger: #a94442;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica,
+          Arial, sans-serif;
+      }
+
+      body {
+        background-color: var(--bg);
+        color: var(--text);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        min-height: 100dvh;
+        padding: 14px;
+      }
+
+      .container {
+        width: 100%;
+        max-width: 410px;
+        background: var(--card-bg);
+        padding: 22px 20px;
+        border-radius: 20px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        box-shadow: 0 20px 40px -12px rgba(15, 23, 42, 0.45);
+      }
+
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        margin-bottom: 18px;
+      }
+
+      .logo-badge {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        background-color: var(--primary);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .logo-badge svg {
+        width: 20px;
+        height: 20px;
+        display: block;
+      }
+
+      h1 {
+        font-size: 1.4rem;
+        font-weight: 700;
+        letter-spacing: -0.015em;
+        color: var(--text);
+      }
+
+      .input-group {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 8px;
+        margin-bottom: 18px;
+        width: 100%;
+      }
+
+      .input-field {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+
+      .input-field label {
+        font-size: 0.72rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--text-light);
+        margin-bottom: 5px;
+        text-align: center;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .input-field input {
+        width: 100%;
+        padding: 9px 4px;
+        border: 1.5px solid var(--border);
+        border-radius: 10px;
+        background: #ffffff;
+        color: var(--text);
+        font-size: 1rem;
+        font-weight: 600;
+        text-align: center;
+        outline: none;
+        transition:
+          border-color 0.2s,
+          box-shadow 0.2s,
+          background-color 0.2s;
+        -moz-appearance: textfield;
+      }
+
+      .input-field input:disabled {
+        background: var(--surface);
+        color: var(--text-light);
+      }
+
+      .input-field input::-webkit-outer-spin-button,
+      .input-field input::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+      }
+
+      .input-field input:focus {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(43, 91, 108, 0.14);
+      }
+
+      .input-field input.shade-clear {
+        background-color: #fef3c7;
+      }
+
+      .input-field input.shade-clear::placeholder {
+        color: var(--text);
+        -webkit-text-fill-color: var(--text);
+        opacity: 1;
+      }
+
+      .display-card {
+        position: relative;
+        background-color: var(--surface);
+        border-radius: 16px;
+        padding: 18px 16px 16px;
+        text-align: center;
+        margin-bottom: 18px;
+        border: 1px solid var(--border);
+        transition:
+          background-color 0.3s ease,
+          border-color 0.3s ease;
+      }
+
+      .display-card.prep-mode {
+        background-color: var(--prep-bg);
+        border-color: var(--prep-border);
+      }
+
+      .display-card.work-mode {
+        background-color: var(--work-bg);
+        border-color: var(--work-border);
+      }
+
+      .display-card.rest-mode {
+        background-color: var(--rest-bg);
+        border-color: var(--rest-border);
+      }
+
+      .display-card.complete-mode {
+        background-color: var(--complete-bg);
+        border-color: var(--complete-border);
+      }
+
+      .status-text {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 5px 14px;
+        border-radius: 999px;
+        font-size: 0.9rem;
+        font-weight: 600;
+        margin-bottom: 14px;
+        min-height: 30px;
+        color: #334155;
+        background-color: rgba(51, 65, 85, 0.08);
+        transition:
+          color 0.3s,
+          background-color 0.3s;
+      }
+
+      .display-card.prep-mode .status-text {
+        color: var(--prep-accent);
+        background-color: rgba(44, 82, 130, 0.1);
+      }
+
+      .display-card.work-mode .status-text {
+        color: var(--work-accent);
+        background-color: rgba(31, 111, 91, 0.1);
+      }
+
+      .display-card.rest-mode .status-text {
+        color: var(--rest-accent);
+        background-color: rgba(154, 107, 37, 0.11);
+      }
+
+      .display-card.complete-mode .status-text {
+        color: var(--complete-accent);
+        background-color: rgba(34, 107, 81, 0.11);
+      }
+
+      .timer-ring-wrap {
+        position: relative;
+        width: 150px;
+        height: 150px;
+        margin: 0 auto 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .timer-ring {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        transform: rotate(-90deg);
+      }
+
+      .timer-ring-bg {
+        fill: #ffffff;
+        stroke: rgba(100, 116, 139, 0.18);
+        stroke-width: 8;
+      }
+
+      .timer-ring-progress {
+        fill: none;
+        stroke: #475569;
+        stroke-width: 8;
+        stroke-linecap: round;
+        transition:
+          stroke-dashoffset 0.35s linear,
+          stroke 0.3s ease;
+      }
+
+      .display-card.prep-mode .timer-ring-progress {
+        stroke: var(--prep-accent);
+      }
+      .display-card.work-mode .timer-ring-progress {
+        stroke: var(--work-accent);
+      }
+      .display-card.rest-mode .timer-ring-progress {
+        stroke: var(--rest-accent);
+      }
+      .display-card.complete-mode .timer-ring-progress {
+        stroke: var(--complete-accent);
+      }
+
+      .timer {
+        position: relative;
+        z-index: 1;
+        font-size: 3.25rem;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.03em;
+        line-height: 1;
+        color: #334155;
+        transition: color 0.3s ease;
+      }
+
+      .display-card.prep-mode .timer {
+        color: var(--prep-accent);
+      }
+
+      .display-card.work-mode .timer {
+        color: var(--work-accent);
+      }
+
+      .display-card.rest-mode .timer {
+        color: var(--rest-accent);
+      }
+
+      .display-card.complete-mode .timer {
+        color: var(--complete-accent);
+      }
+
+      .stats-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+
+      .stat-box {
+        display: flex;
+        flex-direction: column;
+        background: #ffffff;
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        border-radius: 12px;
+        padding: 10px 8px;
+      }
+
+      .stat-label {
+        font-size: 0.7rem;
+        font-weight: 600;
+        color: var(--text-light);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        margin-bottom: 2px;
+      }
+
+      .stat-val {
+        font-size: 1.2rem;
+        font-weight: 700;
+        color: var(--text);
+      }
+
+      .controls {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+
+      button {
+        padding: 12px;
+        font-size: 0.95rem;
+        font-weight: 600;
+        border: none;
+        border-radius: 12px;
+        cursor: pointer;
+        transition:
+          transform 0.1s ease,
+          background-color 0.2s ease,
+          border-color 0.2s ease;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      button:active {
+        transform: scale(0.98);
+      }
+
+      .btn-primary {
+        background-color: var(--primary);
+        color: #ffffff;
+        grid-column: span 2;
+        font-size: 1rem;
+      }
+
+      .btn-primary:hover {
+        background-color: var(--primary-hover);
+      }
+
+      .btn-primary.running {
+        background-color: var(--danger);
+      }
+
+      .btn-primary.running:hover {
+        background-color: #923a38;
+      }
+
+      .btn-secondary {
+        background-color: var(--surface);
+        color: #334155;
+        border: 1px solid var(--border);
+      }
+
+      .btn-secondary:hover {
+        background-color: #e2e8f0;
+      }
+
+      .btn-secondary.locked {
+        background-color: #e4ecf2;
+        color: var(--primary);
+        border-color: #bdd0dc;
+      }
+
+      .voice-toggle {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        font-size: 0.88rem;
+        font-weight: 500;
+        color: #475569;
+        padding: 6px;
+        cursor: pointer;
+        user-select: none;
+      }
+
+      .voice-toggle input {
+        appearance: none;
+        -webkit-appearance: none;
+        width: 40px;
+        height: 22px;
+        border-radius: 999px;
+        background: #cbd5e1;
+        position: relative;
+        cursor: pointer;
+        transition: background-color 0.2s ease;
+        flex-shrink: 0;
+      }
+
+      .voice-toggle input::after {
+        content: "";
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: #ffffff;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.2);
+        transition: transform 0.2s ease;
+      }
+
+      .voice-toggle input:checked {
+        background-color: var(--primary);
+      }
+
+      .voice-toggle input:checked::after {
+        transform: translateX(18px);
+      }
+
+      .voice-toggle--tiny {
+        font-size: 0.75rem;
+        gap: 6px;
+        padding: 4px 0;
+      }
+
+      .voice-toggle--tiny input {
+        width: 34px;
+        height: 18px;
+      }
+
+      .voice-toggle--tiny input::after {
+        width: 12px;
+        height: 12px;
+        top: 3px;
+        left: 3px;
+      }
+
+      .voice-toggle--tiny input:checked::after {
+        transform: translateX(16px);
+      }
+
+      .lock-toggle {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        font-size: 0.75rem;
+        font-weight: 500;
+        color: #475569;
+        padding: 4px 0;
+        cursor: pointer;
+        user-select: none;
+      }
+
+      .lock-toggle input {
+        appearance: none;
+        -webkit-appearance: none;
+        width: 34px;
+        height: 18px;
+        border-radius: 999px;
+        background: #cbd5e1;
+        position: relative;
+        cursor: pointer;
+        transition: background-color 0.2s ease;
+        flex-shrink: 0;
+      }
+
+      .lock-toggle input::after {
+        content: "";
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: #ffffff;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.2);
+        transition: transform 0.2s ease;
+      }
+
+      .lock-toggle input:checked {
+        background-color: var(--primary);
+      }
+
+      .lock-toggle input:checked::after {
+        transform: translateX(16px);
+      }
+
+      .controls-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        align-items: center;
+        margin-bottom: 10px;
+      }
+
+      .controls-row .lock-voice-group {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        align-items: center;
+      }
+
+      .saved-workouts {
+        margin-top: 16px;
+        padding-top: 16px;
+        border-top: 1px solid var(--border);
+      }
+
+      .saved-workouts.hidden {
+        display: none;
+      }
+
+      .saved-workouts-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 12px;
+      }
+
+      .saved-workouts-title {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: var(--text-light);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+
+      .saved-workouts-toggle {
+        background: none;
+        border: none;
+        color: var(--primary);
+        font-size: 0.85rem;
+        font-weight: 600;
+        cursor: pointer;
+        padding: 4px 8px;
+      }
+
+      .saved-workouts-toggle:hover {
+        text-decoration: underline;
+      }
+
+      .saved-workouts-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .saved-workout-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 10px 12px;
+      }
+
+      .saved-workout-item.editing {
+        background: #fff8e7;
+        border-color: #eab308;
+      }
+
+      .saved-workout-info {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        flex: 1;
+        min-width: 0;
+      }
+
+      .saved-workout-label {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: var(--text);
+        text-align: left;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .saved-workout-label-input {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: var(--text);
+        background: transparent;
+        border: 1px solid var(--primary);
+        border-radius: 6px;
+        padding: 4px 8px;
+        outline: none;
+        width: 100%;
+      }
+
+      .saved-workout-params {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 0;
+        font-size: 0.72rem;
+        color: var(--text-light);
+        font-family: monospace;
+        white-space: nowrap;
+      }
+
+      .saved-workout-param-part {
+        display: inline;
+      }
+
+      .saved-workout-actions {
+        display: flex;
+        gap: 6px;
+      }
+
+      .saved-workout-btn {
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: #ffffff;
+        color: var(--text-light);
+        font-size: 0.85rem;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.15s ease;
+        padding: 0;
+      }
+
+      .saved-workout-btn:hover {
+        background: var(--surface);
+        color: var(--text);
+      }
+
+      .saved-workout-btn.delete:hover {
+        background: #fff1f2;
+        border-color: #fecaca;
+        color: #dc2626;
+      }
+
+      .saved-workout-btn.rename:hover {
+        background: #eff6ff;
+        border-color: #bfdbfe;
+        color: #2563eb;
+      }
+
+      .saved-workout-btn.load:hover {
+        background: #f0fdf4;
+        border-color: #bbf7d0;
+        color: #16a34a;
+      }
+
+      .saved-workout-btn.confirm:hover {
+        background: #f0fdf4;
+        border-color: #bbf7d0;
+        color: #16a34a;
+      }
+
+      .saved-workout-btn.cancel:hover {
+        background: #fff1f2;
+        border-color: #fecaca;
+        color: #dc2626;
+      }
+
+      .save-workout-btn {
+      }
+
+      .controls-grid {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 10px;
+      }
+
+      .controls-grid .save-workout-btn,
+      .controls-grid .saved-toggle {
+        width: 50%;
+        flex: 0 0 50%;
+      }
+
+      .empty-state {
+        text-align: center;
+        padding: 16px;
+        color: var(--text-light);
+        font-size: 0.85rem;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <div class="logo-badge" aria-hidden="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="10" fill="none" stroke="#f8fafc" stroke-width="2.5" />
+          <circle cx="12" cy="12" r="2" fill="#f8fafc" />
+          <line x1="12" y1="3" x2="12" y2="9" stroke="#f8fafc" stroke-width="2.5" stroke-linecap="round" />
+          <line x1="12" y1="12" x2="17.5" y2="6.5" stroke="#f8fafc" stroke-width="2.5" stroke-linecap="round" />
+        </svg>
+      </div>
+        <h1>Exercise Timer</h1>
+      </div>
+
+      <div class="input-group">
+        <div class="input-field">
+          <label for="sets">Sets</label>
+          <input type="number" id="sets" value="2" min="1" />
+        </div>
+        <div class="input-field">
+          <label for="reps">Reps</label>
+          <input type="number" id="reps" value="4" min="1" />
+        </div>
+        <div class="input-field">
+          <label for="interval">Work (s)</label>
+          <input type="number" id="interval" value="30" min="1" />
+        </div>
+        <div class="input-field">
+          <label for="rest">Rest (s)</label>
+          <input type="number" id="rest" value="5" min="0" />
+        </div>
+      </div>
+
+      <div class="display-card" id="displayCard">
+        <div class="status-text" id="statusText">Ready to start</div>
+
+        <div class="timer-ring-wrap">
+          <svg class="timer-ring" viewBox="0 0 140 140" aria-hidden="true">
+            <circle class="timer-ring-bg" cx="70" cy="70" r="60" />
+            <circle
+              class="timer-ring-progress"
+              id="timerRing"
+              cx="70"
+              cy="70"
+              r="60"
+            />
+          </svg>
+          <div class="timer" id="timerDisplay">00</div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-label">Current Set</span>
+            <span class="stat-val" id="currentSet">0 / 0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Current Rep</span>
+            <span class="stat-val" id="currentRep">0 / 0</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button id="startBtn" class="btn-primary">Start Workout</button>
+      </div>
+
+      <div class="controls-row">
+        <button id="resetBtn" class="btn-secondary">Reset</button>
+        <div class="lock-voice-group">
+          <label class="lock-toggle">
+            <input type="checkbox" id="lockCheck" />
+            Lock
+          </label>
+          <label class="voice-toggle voice-toggle--tiny">
+            <input type="checkbox" id="voiceCheck" checked />
+            Voice
+          </label>
+        </div>
+      </div>
+
+      <div class="controls-grid">
+        <button id="saveBtn" class="btn-secondary save-workout-btn" disabled>Save Workout</button>
+        <label class="saved-toggle lock-toggle">
+          <input type="checkbox" id="savedToggleCheck" />
+          Show Saved
+        </label>
+      </div>
+
+      <div class="saved-workouts hidden" id="savedWorkoutsPanel">
+        <div class="saved-workouts-header">
+          <span class="saved-workouts-title">Saved Workouts</span>
+          <button class="saved-workouts-toggle" id="closeSavedBtn" type="button">Hide</button>
+        </div>
+        <div class="saved-workouts-list" id="savedWorkoutsList">
+          <div class="empty-state" id="emptyState">No saved workouts yet</div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      let totalSets = 2;
+      let totalReps = 4;
+      let workDuration = 30;
+      let restDuration = 10;
+      let setLeadDuration = 10;
+
+      let currentSetNum = 1;
+      let currentRepNum = 1;
+      let timeRemaining = 0;
+      let phaseTotalDuration = 0;
+      let isRestPhase = false;
+      let isPreparing = false;
+
+      let timerId = null;
+      let isRunning = false;
+      let inputsLocked = false;
+
+      const setsInput = document.getElementById("sets");
+      const repsInput = document.getElementById("reps");
+      const intervalInput = document.getElementById("interval");
+      const restInput = document.getElementById("rest");
+
+      function restorePendingInput(input) {
+        if (input.dataset.prevValue !== undefined) {
+          if (input.value === "") {
+            input.value = input.dataset.prevValue;
+          }
+          delete input.dataset.prevValue;
+        }
+        input.placeholder = "";
+        input.classList.remove("shade-clear");
+      }
+
+      function setupAutoClear(input) {
+        input.addEventListener("focus", () => {
+          input.dataset.prevValue = input.value;
+          input.placeholder = input.value;
+          input.value = "";
+          input.classList.add("shade-clear");
+        });
+
+        input.addEventListener("input", () => {
+          if (input.classList.contains("shade-clear")) {
+            input.classList.remove("shade-clear");
+            input.placeholder = "";
+            delete input.dataset.prevValue;
+          }
+          updateSaveButtonState();
+        });
+
+        input.addEventListener("keydown", (e) => {
+          if (e.key === "Backspace" && input.classList.contains("shade-clear")) {
+            input.classList.remove("shade-clear");
+            input.placeholder = "";
+            delete input.dataset.prevValue;
+          }
+        });
+
+        input.addEventListener("blur", () => {
+          restorePendingInput(input);
+          updateSaveButtonState();
+        });
+      }
+
+      setupAutoClear(setsInput);
+      setupAutoClear(repsInput);
+      setupAutoClear(intervalInput);
+      setupAutoClear(restInput);
+
+      const STORAGE_KEY = "exerciseTimerWorkouts";
+
+      function getSavedWorkouts() {
+        try {
+          return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+        } catch {
+          return [];
+        }
+      }
+
+      function saveWorkouts(list) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+      }
+
+      function getCurrentParams() {
+        return {
+          sets: parseInt(setsInput.value) || 1,
+          reps: parseInt(repsInput.value) || 1,
+          interval: parseInt(intervalInput.value) || 30,
+          rest: parseInt(restInput.value) || 0,
+        };
+      }
+
+      function applyParams(params) {
+        setsInput.value = params.sets;
+        repsInput.value = params.reps;
+        intervalInput.value = params.interval;
+        restInput.value = params.rest;
+      }
+
+      function formatParams(params) {
+        return {
+          part1: `${params.sets} sets × ${params.reps} reps,`,
+          part2: ` ${params.interval}s work / ${params.rest}s rest`,
+        };
+      }
+
+      function renderSavedWorkouts() {
+        const list = getSavedWorkouts();
+        const container = document.getElementById("savedWorkoutsList");
+        if (!container) return;
+        container.innerHTML = "";
+
+        if (list.length === 0) {
+          const emptyState = document.createElement("div");
+          emptyState.className = "empty-state";
+          emptyState.textContent = "No saved workouts yet";
+          container.appendChild(emptyState);
+          return;
+        }
+
+        list.forEach((workout, index) => {
+          const item = document.createElement("div");
+          item.className = "saved-workout-item";
+          item.dataset.index = index;
+
+          const p = formatParams(workout.params);
+          if (workout.editing) {
+            item.classList.add("editing");
+            item.innerHTML = `
+              <div class="saved-workout-info">
+                <input type="text" class="saved-workout-label-input" value="${escapeHtml(workout.label)}" data-index="${index}" />
+                <div class="saved-workout-params">
+                  <span class="saved-workout-param-part">${escapeHtml(p.part1)}</span>
+                  <span class="saved-workout-param-part">${escapeHtml(p.part2)}</span>
+                </div>
+              </div>
+              <div class="saved-workout-actions">
+                <button class="saved-workout-btn confirm" data-index="${index}" title="Save">&#10003;</button>
+                <button class="saved-workout-btn cancel" data-index="${index}" title="Cancel">&#10005;</button>
+              </div>
+            `;
+          } else {
+            item.innerHTML = `
+              <div class="saved-workout-info">
+                <span class="saved-workout-label" data-index="${index}">${escapeHtml(workout.label)}</span>
+                <div class="saved-workout-params">
+                  <span class="saved-workout-param-part">${escapeHtml(p.part1)}</span>
+                  <span class="saved-workout-param-part">${escapeHtml(p.part2)}</span>
+                </div>
+              </div>
+              <div class="saved-workout-actions">
+                <button class="saved-workout-btn load" data-index="${index}" title="Load">&#8635;</button>
+                <button class="saved-workout-btn rename" data-index="${index}" title="Rename">&#9998;</button>
+                <button class="saved-workout-btn delete" data-index="${index}" title="Delete">&#128465;</button>
+              </div>
+            `;
+          }
+          container.appendChild(item);
+        });
+      }
+
+      function escapeHtml(text) {
+        const div = document.createElement("div");
+        div.textContent = text;
+        return div.innerHTML;
+      }
+
+      function paramsMatch(p1, p2) {
+        return p1.sets === p2.sets && p1.reps === p2.reps && p1.interval === p2.interval && p1.rest === p2.rest;
+      }
+
+      function updateSaveButtonState() {
+        if (!saveBtn) return;
+        const current = getCurrentParams();
+        const list = getSavedWorkouts();
+        const hasMatch = list.some(w => paramsMatch(w.params, current));
+        saveBtn.disabled = hasMatch;
+      }
+
+      function saveCurrentWorkout() {
+        const params = getCurrentParams();
+        const list = getSavedWorkouts();
+        const defaultLabel = `Workout ${list.length + 1}`;
+        list.push({ label: defaultLabel, params, editing: false });
+        const newIndex = list.length - 1;
+        saveWorkouts(list);
+        savedToggleCheck.checked = true;
+        savedWorkoutsPanel.classList.remove("hidden");
+        renderSavedWorkouts();
+        updateSaveButtonState();
+        setTimeout(() => {
+          const item = savedWorkoutsList.querySelector(`.saved-workout-item[data-index="${newIndex}"]`);
+          if (item) {
+            item.scrollIntoView({ block: "nearest", behavior: "smooth" });
+            const label = item.querySelector(".saved-workout-label");
+            if (label) {
+              label.style.textDecoration = "underline";
+              setTimeout(() => { label.style.textDecoration = "none"; }, 1200);
+            }
+          }
+        }, 0);
+      }
+
+      function loadWorkout(index) {
+        const list = getSavedWorkouts();
+        if (index >= 0 && index < list.length) {
+          applyParams(list[index].params);
+          updateSaveButtonState();
+        }
+      }
+
+      function renameWorkout(index) {
+        const list = getSavedWorkouts();
+        if (index >= 0 && index < list.length) {
+          list[index].editing = true;
+          saveWorkouts(list);
+          renderSavedWorkouts();
+          const input = document.querySelector(`.saved-workout-label-input[data-index="${index}"]`);
+          if (input) {
+            input.focus();
+            input.select();
+          }
+        }
+      }
+
+      function confirmRename(index) {
+        const input = document.querySelector(`.saved-workout-label-input[data-index="${index}"]`);
+        if (!input) return;
+        const newLabel = input.value.trim();
+        if (!newLabel) return;
+        const list = getSavedWorkouts();
+        if (index >= 0 && index < list.length) {
+          list[index].label = newLabel;
+          list[index].editing = false;
+          saveWorkouts(list);
+          renderSavedWorkouts();
+        }
+      }
+
+      function cancelRename(index) {
+        const list = getSavedWorkouts();
+        if (index >= 0 && index < list.length) {
+          list[index].editing = false;
+          saveWorkouts(list);
+          renderSavedWorkouts();
+        }
+      }
+
+      function deleteWorkout(index) {
+        const list = getSavedWorkouts();
+        if (index >= 0 && index < list.length) {
+          list.splice(index, 1);
+          saveWorkouts(list);
+          renderSavedWorkouts();
+        }
+      }
+
+      const displayCard = document.getElementById("displayCard");
+      const timerDisplay = document.getElementById("timerDisplay");
+      const timerRing = document.getElementById("timerRing");
+      const statusText = document.getElementById("statusText");
+      const currentSetDisplay = document.getElementById("currentSet");
+      const currentRepDisplay = document.getElementById("currentRep");
+
+      const RING_CIRCUMFERENCE = 2 * Math.PI * 60;
+      timerRing.style.strokeDasharray = `${RING_CIRCUMFERENCE}`;
+      timerRing.style.strokeDashoffset = "0";
+
+      function setDisplayMode(mode) {
+        displayCard.classList.remove(
+          "prep-mode",
+          "work-mode",
+          "rest-mode",
+          "complete-mode",
+        );
+        if (mode) {
+          displayCard.classList.add(mode);
+        }
+      }
+
+      function updateRing() {
+        if (phaseTotalDuration <= 0) {
+          timerRing.style.strokeDashoffset = "0";
+          return;
+        }
+        const progress = Math.max(0, Math.min(1, timeRemaining / phaseTotalDuration));
+        timerRing.style.strokeDashoffset = `${RING_CIRCUMFERENCE * (1 - progress)}`;
+      }
+
+      const startBtn = document.getElementById("startBtn");
+      const resetBtn = document.getElementById("resetBtn");
+      const voiceCheck = document.getElementById("voiceCheck");
+
+      function speak(message) {
+        if (!voiceCheck.checked) return;
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(message);
+        utterance.rate = 1.1;
+        window.speechSynthesis.speak(utterance);
+      }
+
+      function syncDisplayCounters() {
+        currentSetDisplay.textContent = `${isRunning ? currentSetNum : 0} / ${totalSets}`;
+        currentRepDisplay.textContent = `${isRunning ? currentRepNum : 0} / ${totalReps}`;
+      }
+
+      function formatTime(seconds) {
+        return seconds < 10 ? `0${seconds}` : seconds;
+      }
+
+      function loadInputValues() {
+        restorePendingInput(setsInput);
+        restorePendingInput(repsInput);
+        restorePendingInput(intervalInput);
+        restorePendingInput(restInput);
+
+        if (!inputsLocked) {
+          totalSets = parseInt(setsInput.value) || 1;
+          totalReps = parseInt(repsInput.value) || 1;
+          workDuration = parseInt(intervalInput.value) || 30;
+          restDuration = parseInt(restInput.value) || 0;
+        }
+      }
+
+      function startWorkout() {
+        loadInputValues();
+
+        setsInput.disabled = true;
+        repsInput.disabled = true;
+        intervalInput.disabled = true;
+        restInput.disabled = true;
+
+        isRunning = true;
+        currentSetNum = 1;
+        currentRepNum = 1;
+        isRestPhase = false;
+        isPreparing = true;
+        phaseTotalDuration = setLeadDuration;
+        timeRemaining = setLeadDuration;
+
+        startBtn.textContent = "Pause";
+        startBtn.classList.add("running");
+        setDisplayMode("prep-mode");
+        statusText.textContent = `Get ready for Set ${currentSetNum}! Starting in ${timeRemaining}`;
+        timerDisplay.textContent = formatTime(timeRemaining);
+        updateRing();
+
+        syncDisplayCounters();
+        speak(`Get ready for set ${currentSetNum}. Starting in ${setLeadDuration} seconds.`);
+
+        startTimerLoop();
+      }
+
+      function startTimerLoop() {
+        timerId = setInterval(() => {
+          timeRemaining--;
+          timerDisplay.textContent = formatTime(timeRemaining);
+          updateRing();
+
+          if (!isPreparing && timeRemaining === 10) {
+            speak("10 seconds remaining");
+          } else if (timeRemaining <= 3 && timeRemaining > 0) {
+            speak(`${timeRemaining}`);
+          }
+
+          if (timeRemaining <= 0) {
+            evaluateWorkoutStep();
+          }
+        }, 1000);
+      }
+
+      function startRepWork() {
+        isRestPhase = false;
+        isPreparing = false;
+        setDisplayMode("work-mode");
+        phaseTotalDuration = workDuration;
+        timeRemaining = workDuration;
+        statusText.textContent = `Set ${currentSetNum}, Rep ${currentRepNum} - Work`;
+        timerDisplay.textContent = formatTime(timeRemaining);
+        updateRing();
+        syncDisplayCounters();
+        speak(`Rep ${currentRepNum}.`);
+        startTimerLoop();
+      }
+
+      function evaluateWorkoutStep() {
+        clearInterval(timerId);
+
+        if (isPreparing) {
+          isPreparing = false;
+          startRepWork();
+          return;
+        }
+
+        if (
+          !isRestPhase &&
+          restDuration > 0 &&
+          !(currentRepNum === totalReps && currentSetNum === totalSets)
+        ) {
+          isRestPhase = true;
+          phaseTotalDuration = restDuration;
+          timeRemaining = restDuration;
+          setDisplayMode("rest-mode");
+          statusText.textContent = `Rest Period`;
+          timerDisplay.textContent = formatTime(timeRemaining);
+          updateRing();
+          speak(`Rest`);
+          startTimerLoop();
+          return;
+        }
+
+        isRestPhase = false;
+
+        if (currentRepNum < totalReps) {
+          currentRepNum++;
+          startRepWork();
+        } else if (currentSetNum < totalSets) {
+          currentSetNum++;
+          currentRepNum = 1;
+          isPreparing = true;
+          phaseTotalDuration = setLeadDuration;
+          timeRemaining = setLeadDuration;
+          setDisplayMode("prep-mode");
+          statusText.textContent = `Get ready for Set ${currentSetNum}! Starting in ${timeRemaining}`;
+          timerDisplay.textContent = formatTime(timeRemaining);
+          updateRing();
+          speak(`Get ready for set ${currentSetNum}. Starting in ${setLeadDuration} seconds.`);
+          startTimerLoop();
+        } else {
+          endWorkout(true);
+        }
+      }
+
+      function endWorkout(isComplete = false) {
+        clearInterval(timerId);
+        timerId = null;
+        isRunning = false;
+
+        startBtn.textContent = "Start Workout";
+        startBtn.classList.remove("running");
+
+        if (!inputsLocked) {
+          setsInput.disabled = false;
+          repsInput.disabled = false;
+          intervalInput.disabled = false;
+          restInput.disabled = false;
+        }
+
+        if (isComplete) {
+          setDisplayMode("complete-mode");
+          phaseTotalDuration = 0;
+          statusText.textContent = "Workout Complete!";
+          timerDisplay.textContent = "00";
+          updateRing();
+          speak("Workout complete! Great job.");
+        } else {
+          setDisplayMode("");
+          statusText.textContent = "Paused";
+        }
+      }
+
+      startBtn.addEventListener("click", () => {
+        if (!isRunning && !timerId) {
+          startWorkout();
+        } else if (isRunning) {
+          clearInterval(timerId);
+          isRunning = false;
+          startBtn.textContent = "Resume";
+          startBtn.classList.remove("running");
+          statusText.textContent = "Paused";
+          speak("Workout paused");
+        } else {
+          isRunning = true;
+          startBtn.textContent = "Pause";
+          startBtn.classList.add("running");
+          setDisplayMode(
+            isRestPhase
+              ? "rest-mode"
+              : isPreparing
+                ? "prep-mode"
+                : "work-mode",
+          );
+          statusText.textContent = isRestPhase
+            ? `Rest Period`
+            : isPreparing
+              ? `Get ready for Set ${currentSetNum}! Starting in ${timeRemaining}`
+              : `Set ${currentSetNum}, Rep ${currentRepNum} - Work`;
+          speak("Resuming");
+          startTimerLoop();
+        }
+      });
+
+      resetBtn.addEventListener("click", () => {
+        clearInterval(timerId);
+        timerId = null;
+        isRunning = false;
+        phaseTotalDuration = 0;
+
+        if (!inputsLocked) {
+          setsInput.disabled = false;
+          repsInput.disabled = false;
+          intervalInput.disabled = false;
+          restInput.disabled = false;
+        }
+
+        setDisplayMode("");
+        updateRing();
+        statusText.textContent = "Ready to start";
+        timerDisplay.textContent = "00";
+        startBtn.textContent = "Start Workout";
+        startBtn.classList.remove("running");
+
+        syncDisplayCounters();
+      });
+
+      const lockCheck = document.getElementById("lockCheck");
+
+      lockCheck.addEventListener("change", () => {
+        inputsLocked = lockCheck.checked;
+        if (inputsLocked) {
+          restorePendingInput(setsInput);
+          restorePendingInput(repsInput);
+          restorePendingInput(intervalInput);
+          restorePendingInput(restInput);
+          setsInput.disabled = true;
+          repsInput.disabled = true;
+          intervalInput.disabled = true;
+          restInput.disabled = true;
+        } else {
+          if (!isRunning) {
+            setsInput.disabled = false;
+            repsInput.disabled = false;
+            intervalInput.disabled = false;
+            restInput.disabled = false;
+          }
+        }
+      });
+
+      const saveBtn = document.getElementById("saveBtn");
+      const savedToggleCheck = document.getElementById("savedToggleCheck");
+      const closeSavedBtn = document.getElementById("closeSavedBtn");
+      const savedWorkoutsPanel = document.getElementById("savedWorkoutsPanel");
+      const savedWorkoutsList = document.getElementById("savedWorkoutsList");
+
+      saveBtn.addEventListener("click", saveCurrentWorkout);
+
+      savedToggleCheck.addEventListener("change", () => {
+        if (savedToggleCheck.checked) {
+          savedWorkoutsPanel.classList.remove("hidden");
+          renderSavedWorkouts();
+        } else {
+          savedWorkoutsPanel.classList.add("hidden");
+        }
+      });
+
+      closeSavedBtn.addEventListener("click", () => {
+        savedWorkoutsPanel.classList.add("hidden");
+        savedToggleCheck.checked = false;
+      });
+
+      savedWorkoutsList.addEventListener("click", (e) => {
+        const btn = e.target.closest(".saved-workout-btn");
+        if (!btn) return;
+        const index = parseInt(btn.dataset.index, 10);
+        if (isNaN(index)) return;
+
+        if (btn.classList.contains("load")) {
+          loadWorkout(index);
+        } else if (btn.classList.contains("rename")) {
+          renameWorkout(index);
+        } else if (btn.classList.contains("delete")) {
+          deleteWorkout(index);
+        } else if (btn.classList.contains("confirm")) {
+          confirmRename(index);
+        } else if (btn.classList.contains("cancel")) {
+          cancelRename(index);
+        }
+      });
+
+      savedWorkoutsList.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          const input = e.target.closest(".saved-workout-label-input");
+          if (input) {
+            const index = parseInt(input.dataset.index, 10);
+            if (!isNaN(index)) confirmRename(index);
+          }
+        } else if (e.key === "Escape") {
+          const input = e.target.closest(".saved-workout-label-input");
+          if (input) {
+            const index = parseInt(input.dataset.index, 10);
+            if (!isNaN(index)) cancelRename(index);
+          }
+        }
+      });
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", () => {
+          renderSavedWorkouts();
+          updateSaveButtonState();
+        });
+      } else {
+        renderSavedWorkouts();
+        updateSaveButtonState();
+      }
+    </script>
+  </body>
+</html>
