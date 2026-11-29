@@ -1199,8 +1199,14 @@
           timerDisplay.textContent = formatTime(timeRemaining);
           updateRing();
 
-          if (!isPreparing && !isSetPause && timeRemaining === 10) {
-            speak("10 seconds remaining");
+          if (isPreparing && currentRepNum === 1 && timeRemaining <= 3 && timeRemaining > 0) {
+            statusText.textContent = `Rep ${currentRepNum} starting in ${timeRemaining}`;
+            if (timeRemaining === 3) {
+              const secondsWord = timeRemaining === 1 ? "second" : "seconds";
+              speak(`Rep ${currentRepNum} starting in ${timeRemaining} ${secondsWord}.`);
+            } else {
+              speak(`${timeRemaining}`);
+            }
           } else if (!isPreparing && !isSetPause && timeRemaining <= 3 && timeRemaining > 0) {
             speak(`${timeRemaining}`);
           }
@@ -1275,8 +1281,7 @@
 
         if (
           !isRestPhase &&
-          restDuration > 0 &&
-          currentRepNum < totalReps
+          restDuration > 0
         ) {
           isRestPhase = true;
           phaseTotalDuration = restDuration;
