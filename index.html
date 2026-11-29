@@ -312,6 +312,24 @@
         color: var(--complete-accent);
       }
 
+      .display-card.set-pause-mode {
+        background-color: #f3f0ff;
+        border-color: #c7d2fe;
+      }
+
+      .display-card.set-pause-mode .status-text {
+        color: #4338ca;
+        background-color: rgba(67, 56, 202, 0.1);
+      }
+
+      .display-card.set-pause-mode .timer {
+        color: #4338ca;
+      }
+
+      .display-card.set-pause-mode .timer-ring-progress {
+        stroke: #4338ca;
+      }
+
       .stats-grid {
         display: grid;
         grid-template-columns: 1fr 1fr;
@@ -811,7 +829,7 @@
           <span class="saved-workouts-title">Saved Workouts</span>
           <button class="saved-workouts-toggle" id="closeSavedBtn" type="button">Hide</button>
         </div>
-        <div class="saved-workouts-list" id="savedWorkoutsList">
+        <div class="saved-workouts-list" id="savedWorkoutsList" tabindex="-1">
           <div class="empty-state" id="emptyState">No saved workouts yet</div>
         </div>
       </div>
@@ -823,6 +841,7 @@
       let workDuration = 30;
       let restDuration = 10;
       let setLeadDuration = 10;
+      let setPauseDuration = 60;
 
       let currentSetNum = 1;
       let currentRepNum = 1;
@@ -830,6 +849,7 @@
       let phaseTotalDuration = 0;
       let isRestPhase = false;
       let isPreparing = false;
+      let isSetPause = false;
 
       let timerId = null;
       let isRunning = false;
@@ -1007,6 +1027,7 @@
         savedToggleCheck.checked = true;
         savedWorkoutsPanel.classList.remove("hidden");
         renderSavedWorkouts();
+        savedWorkoutsList.focus();
         updateSaveButtonState();
         setTimeout(() => {
           const item = savedWorkoutsList.querySelector(`.saved-workout-item[data-index="${newIndex}"]`);
@@ -1177,9 +1198,9 @@
           timerDisplay.textContent = formatTime(timeRemaining);
           updateRing();
 
-          if (!isPreparing && timeRemaining === 10) {
+          if (!isPreparing && !isSetPause && timeRemaining === 10) {
             speak("10 seconds remaining");
-          } else if (timeRemaining <= 3 && timeRemaining > 0) {
+          } else if (!isPreparing && !isSetPause && timeRemaining <= 3 && timeRemaining > 0) {
             speak(`${timeRemaining}`);
           }
 
@@ -1187,6 +1208,28 @@
             evaluateWorkoutStep();
           }
         }, 1000);
+      }
+
+      function skipToNextSet() {
+        clearInterval(timerId);
+        timerId = null;
+        isSetPause = false;
+        isPreparing = true;
+        isRunning = true;
+        phaseTotalDuration = setLeadDuration;
+        timeRemaining = setLeadDuration;
+
+        startBtn.textContent = "Pause";
+        startBtn.classList.add("running");
+        setDisplayMode("prep-mode");
+        statusText.textContent = `Get ready for Set ${currentSetNum}! Starting in ${timeRemaining}`;
+        timerDisplay.textContent = formatTime(timeRemaining);
+        updateRing();
+
+        syncDisplayCounters();
+        speak(`Get ready for set ${currentSetNum}. Starting in ${setLeadDuration} seconds.`);
+
+        startTimerLoop();
       }
 
       function startRepWork() {
@@ -1212,10 +1255,27 @@
           return;
         }
 
+        if (isSetPause) {
+          isSetPause = false;
+          isPreparing = true;
+          isRunning = true;
+          phaseTotalDuration = setLeadDuration;
+          timeRemaining = setLeadDuration;
+          setDisplayMode("prep-mode");
+          statusText.textContent = `Get ready for Set ${currentSetNum}! Starting in ${timeRemaining}`;
+          timerDisplay.textContent = formatTime(timeRemaining);
+          updateRing();
+          startBtn.textContent = "Pause";
+          startBtn.classList.add("running");
+          speak(`Get ready for set ${currentSetNum}. Starting in ${setLeadDuration} seconds.`);
+          startTimerLoop();
+          return;
+        }
+
         if (
           !isRestPhase &&
           restDuration > 0 &&
-          !(currentRepNum === totalReps && currentSetNum === totalSets)
+          currentRepNum < totalReps
         ) {
           isRestPhase = true;
           phaseTotalDuration = restDuration;
@@ -1237,14 +1297,18 @@
         } else if (currentSetNum < totalSets) {
           currentSetNum++;
           currentRepNum = 1;
-          isPreparing = true;
-          phaseTotalDuration = setLeadDuration;
-          timeRemaining = setLeadDuration;
-          setDisplayMode("prep-mode");
-          statusText.textContent = `Get ready for Set ${currentSetNum}! Starting in ${timeRemaining}`;
+          isSetPause = true;
+          isPreparing = false;
+          isRunning = true;
+          phaseTotalDuration = setPauseDuration;
+          timeRemaining = setPauseDuration;
+          setDisplayMode("set-pause-mode");
+          statusText.textContent = `Set ${currentSetNum} starting in ${timeRemaining}`;
           timerDisplay.textContent = formatTime(timeRemaining);
           updateRing();
-          speak(`Get ready for set ${currentSetNum}. Starting in ${setLeadDuration} seconds.`);
+          startBtn.textContent = "Resume";
+          startBtn.classList.add("running");
+          speak(`Set ${currentSetNum} starting in ${setPauseDuration} seconds.`);
           startTimerLoop();
         } else {
           endWorkout(true);
@@ -1255,6 +1319,7 @@
         clearInterval(timerId);
         timerId = null;
         isRunning = false;
+        isSetPause = false;
 
         startBtn.textContent = "Start Workout";
         startBtn.classList.remove("running");
@@ -1280,6 +1345,11 @@
       }
 
       startBtn.addEventListener("click", () => {
+        if (isSetPause) {
+          skipToNextSet();
+          return;
+        }
+
         if (!isRunning && !timerId) {
           startWorkout();
         } else if (isRunning) {
@@ -1298,13 +1368,17 @@
               ? "rest-mode"
               : isPreparing
                 ? "prep-mode"
-                : "work-mode",
+                : isSetPause
+                  ? "set-pause-mode"
+                  : "work-mode",
           );
           statusText.textContent = isRestPhase
             ? `Rest Period`
             : isPreparing
               ? `Get ready for Set ${currentSetNum}! Starting in ${timeRemaining}`
-              : `Set ${currentSetNum}, Rep ${currentRepNum} - Work`;
+              : isSetPause
+                ? `Set ${currentSetNum} starting in ${timeRemaining}`
+                : `Set ${currentSetNum}, Rep ${currentRepNum} - Work`;
           speak("Resuming");
           startTimerLoop();
         }
@@ -1314,6 +1388,7 @@
         clearInterval(timerId);
         timerId = null;
         isRunning = false;
+        isSetPause = false;
         phaseTotalDuration = 0;
 
         if (!inputsLocked) {
@@ -1368,6 +1443,7 @@
         if (savedToggleCheck.checked) {
           savedWorkoutsPanel.classList.remove("hidden");
           renderSavedWorkouts();
+          savedWorkoutsList.focus();
         } else {
           savedWorkoutsPanel.classList.add("hidden");
         }
