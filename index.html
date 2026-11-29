@@ -1028,6 +1028,7 @@
         savedWorkoutsPanel.classList.remove("hidden");
         renderSavedWorkouts();
         savedWorkoutsList.focus();
+        savedWorkoutsList.scrollIntoView({ behavior: "instant", block: "start" });
         updateSaveButtonState();
         setTimeout(() => {
           const item = savedWorkoutsList.querySelector(`.saved-workout-item[data-index="${newIndex}"]`);
@@ -1444,6 +1445,7 @@
           savedWorkoutsPanel.classList.remove("hidden");
           renderSavedWorkouts();
           savedWorkoutsList.focus();
+          savedWorkoutsList.scrollIntoView({ behavior: "instant", block: "start" });
         } else {
           savedWorkoutsPanel.classList.add("hidden");
         }
