@@ -613,6 +613,11 @@
         border-color: #eab308;
       }
 
+      .saved-workout-item.selected {
+        background: #dbeafe;
+        border-color: #3b82f6;
+      }
+
       .saved-workout-info {
         display: flex;
         flex-direction: column;
@@ -908,6 +913,10 @@
       setupAutoClear(restInput);
 
       const STORAGE_KEY = "exerciseTimerWorkouts";
+      const SHOW_SAVED_STORAGE_KEY = "exerciseTimerShowSaved";
+      const SELECTED_WORKOUT_STORAGE_KEY = "exerciseTimerSelectedWorkout";
+
+      let selectedWorkoutIndex = null;
 
       function getSavedWorkouts() {
         try {
@@ -919,6 +928,32 @@
 
       function saveWorkouts(list) {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+      }
+
+      function restoreUiState() {
+        try {
+          const showSaved = localStorage.getItem(SHOW_SAVED_STORAGE_KEY);
+          if (showSaved !== null) {
+            savedToggleCheck.checked = showSaved === "true";
+            if (savedToggleCheck.checked) {
+              savedWorkoutsPanel.classList.remove("hidden");
+            } else {
+              savedWorkoutsPanel.classList.add("hidden");
+            }
+          }
+        } catch {}
+        try {
+          const selected = localStorage.getItem(SELECTED_WORKOUT_STORAGE_KEY);
+          if (selected !== null) {
+            const idx = parseInt(selected, 10);
+            const list = getSavedWorkouts();
+            if (idx >= 0 && idx < list.length) {
+              selectedWorkoutIndex = idx;
+              applyParams(list[idx].params);
+              updateSaveButtonState();
+            }
+          }
+        } catch {}
       }
 
       function getCurrentParams() {
@@ -962,6 +997,7 @@
           const item = document.createElement("div");
           item.className = "saved-workout-item";
           item.dataset.index = index;
+          if (selectedWorkoutIndex === index) item.classList.add("selected");
 
           const p = formatParams(workout.params);
           if (workout.editing) {
@@ -1047,6 +1083,9 @@
         const list = getSavedWorkouts();
         if (index >= 0 && index < list.length) {
           applyParams(list[index].params);
+          selectedWorkoutIndex = index;
+          localStorage.setItem(SELECTED_WORKOUT_STORAGE_KEY, String(index));
+          renderSavedWorkouts();
           updateSaveButtonState();
         }
       }
@@ -1066,13 +1105,14 @@
       }
 
       function confirmRename(index) {
-        const input = document.querySelector(`.saved-workout-label-input[data-index="${index}"]`);
-        if (!input) return;
-        const newLabel = input.value.trim();
+        const labelInput = document.querySelector(`.saved-workout-label-input[data-index="${index}"]`);
+        if (!labelInput) return;
+        const newLabel = labelInput.value.trim();
         if (!newLabel) return;
         const list = getSavedWorkouts();
         if (index >= 0 && index < list.length) {
           list[index].label = newLabel;
+          list[index].params = getCurrentParams();
           list[index].editing = false;
           saveWorkouts(list);
           renderSavedWorkouts();
@@ -1201,7 +1241,13 @@
 
           if (isPreparing && currentRepNum === 1 && timeRemaining <= 3 && timeRemaining > 0) {
             speak(`${timeRemaining}`);
-          } else if (!isPreparing && !isSetPause && timeRemaining <= 3 && timeRemaining > 0) {
+          } else if (
+            !isPreparing &&
+            !isSetPause &&
+            !(isRestPhase && currentRepNum === totalReps) &&
+            timeRemaining <= 3 &&
+            timeRemaining > 0
+          ) {
             speak(`${timeRemaining}`);
           }
 
@@ -1440,6 +1486,7 @@
       saveBtn.addEventListener("click", saveCurrentWorkout);
 
       savedToggleCheck.addEventListener("change", () => {
+        localStorage.setItem(SHOW_SAVED_STORAGE_KEY, String(savedToggleCheck.checked));
         if (savedToggleCheck.checked) {
           savedWorkoutsPanel.classList.remove("hidden");
           renderSavedWorkouts();
@@ -1492,10 +1539,12 @@
 
       if (document.readyState === "loading") {
         document.addEventListener("DOMContentLoaded", () => {
+          restoreUiState();
           renderSavedWorkouts();
           updateSaveButtonState();
         });
       } else {
+        restoreUiState();
         renderSavedWorkouts();
         updateSaveButtonState();
       }
